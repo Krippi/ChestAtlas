@@ -6,8 +6,6 @@ ChestAtlas quietly remembers every chest, barrel, shulker box, and ender chest y
 
 100% client-side. No server install, no permissions, works on any server (vanilla or modded) since it only remembers what you've already seen.
 
-> 📷 **[Screenshot placeholder — hero image: the search screen open with a full list of items, ideally on a nice interior background]**
-
 ---
 
 ## ✨ Features
@@ -22,8 +20,6 @@ Press a hotkey, type, and instantly see every matching item across every contain
 - Filter results by dimension (Overworld / Nether / End / Ender Chest) with one click.
 - A distinct purple "breadcrumb" line shows you the nesting path when an item is tucked inside a shulker box or bundle inside a container, e.g. `→ Barrel → Purple Shulker Box → Dirt Block`.
 
-> 📷 **[Screenshot placeholder — search screen close-up: sortable column headers + an item tooltip open showing enchantments/lore]**
-
 ### 🧭 Guided back to the source
 Click a search result to start tracking it. ChestAtlas then shows you:
 
@@ -31,10 +27,6 @@ Click a search result to start tracking it. ChestAtlas then shows you:
 - A **guide beam** rendered in the world pointing the way.
 - The exact **slot highlighted** the moment you open a container that has the item — and if it turns out it's not actually there anymore, ChestAtlas tells you right inside the container GUI instead of a message you'd never notice.
 - The waypoint clears itself automatically once you arrive (optional, toggleable).
-
-> 📷 **[Screenshot placeholder — waypoint HUD in the top corner + the guide beam visible in a world screenshot]**
-
-> 📷 **[Screenshot placeholder — an opened chest with the tracked item's slot highlighted]**
 
 ### 📦 Remembers automatically, no setup required
 Every container you open is logged the instant you close it — no commands, no manual tagging.
@@ -53,8 +45,6 @@ Don't want every barrel of cobblestone cluttering your search results? Exclude e
 - **Container type blacklist** — exclude entire container types (e.g. never track barrels). Only shows real storage containers, not decorative or non-storage menu blocks.
 - **Specific container blacklist** — exclude one exact container without affecting its type: hold a (rebindable) hotkey and click the container in the world. Review or undo any of these later from Settings.
 
-> 📷 **[Screenshot placeholder — the item blacklist screen, showing the search box, a few toggled-off entries, and the "All / Blacklisted" filter button]**
-
 ### 🌍 Speaks your language
 Fully localized into **English, German, French, Spanish, and Portuguese (Brazil)** — automatically matches whatever language you have Minecraft set to, no configuration needed.
 
@@ -68,8 +58,6 @@ Open Settings straight from the search screen:
 - Show/hide the waypoint direction HUD
 - Clear the entire index for the current world
 - Access to all three blacklist screens
-
-> 📷 **[Screenshot placeholder — the Settings screen]**
 
 ---
 

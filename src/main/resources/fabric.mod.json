@@ -1,0 +1,28 @@
+{
+	"schemaVersion": 1,
+	"id": "chestatlas",
+	"version": "${version}",
+	"name": "ChestAtlas",
+	"description": "Remembers every container you've opened and helps you find any item again with a searchable waypoint overlay. 100% client-side.",
+	"authors": [
+		"Krippi"
+	],
+	"contact": {
+		"sources": "https://github.com/Krippi/chestatlas"
+	},
+	"license": "CC0-1.0",
+	"icon": "assets/chestatlas/icon.png",
+	"environment": "client",
+	"accessWidener": "chestatlas.accesswidener",
+	"entrypoints": {
+		"client": [
+			"com.chestatlas.client.ChestAtlasClient"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.19.3",
+		"minecraft": "~26.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

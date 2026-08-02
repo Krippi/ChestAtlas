@@ -1,0 +1,7 @@
+accessWidener	v2	official
+
+# Needed to compute a slot's absolute screen position for the tracked-item highlight overlay, and
+# to center the "item not found" label over the container's own inventory area.
+accessible field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen leftPos I
+accessible field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen topPos I
+accessible field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen imageWidth I

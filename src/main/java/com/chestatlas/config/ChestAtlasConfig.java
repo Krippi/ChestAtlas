@@ -68,12 +68,12 @@ public final class ChestAtlasConfig {
 	}
 
 	/** @return the new state (true if now blacklisted, false if it was removed). */
-	public boolean toggleBlacklistedContainer(String dimension, int x, int y, int z) {
+	public boolean toggleBlacklistedContainer(String dimension, int x, int y, int z, String containerType) {
 		if (isContainerBlacklisted(dimension, x, y, z)) {
 			blacklistedContainers.removeIf(entry -> entry.matches(dimension, x, y, z));
 			return false;
 		}
-		blacklistedContainers.add(new BlacklistedContainer(dimension, x, y, z));
+		blacklistedContainers.add(new BlacklistedContainer(dimension, x, y, z, containerType));
 		return true;
 	}
 

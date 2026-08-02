@@ -95,9 +95,11 @@ public final class ContainerTrackingHandler {
 		boolean isEnderChest = state.is(Blocks.ENDER_CHEST);
 		String dimension = isEnderChest ? "ender_chest" : level.dimension().identifier().toString();
 		BlockPos canonicalPos = isEnderChest ? BlockPos.ZERO : ChestGeometry.canonicalize(state, pos);
+		String containerType = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
 
 		ChestAtlasConfig config = ChestAtlasClient.config;
-		boolean nowBlacklisted = config.toggleBlacklistedContainer(dimension, canonicalPos.getX(), canonicalPos.getY(), canonicalPos.getZ());
+		boolean nowBlacklisted = config.toggleBlacklistedContainer(
+			dimension, canonicalPos.getX(), canonicalPos.getY(), canonicalPos.getZ(), containerType);
 		config.save();
 
 		if (nowBlacklisted) {
@@ -296,9 +298,16 @@ public final class ContainerTrackingHandler {
 	/**
 	 * Searches the very first container opened after a waypoint starts tracking an item — whether
 	 * or not it's the actually-tracked container — for that item (recursing into any shulker box /
-	 * bundle sitting in its slots), and if found, highlights the matching slot for as long as this
-	 * screen stays open. Deliberately position-independent: no need to persist or compare slot
-	 * coordinates, since the search just re-runs live against whatever container is opened.
+	 * bundle sitting in its slots). Deliberately position-independent: no need to persist or compare
+	 * slot coordinates ahead of time, since the search just runs live against whatever container is
+	 * opened.
+	 *
+	 * <p>The search itself only ever runs until it reaches a verdict — found, or genuinely not
+	 * found — and then stops for good. It does <em>not</em> keep re-scanning every frame after that:
+	 * if it kept scanning live, taking the just-found item out of its slot (to actually collect it,
+	 * the whole point of finding it) would make the search "lose" its match on the next frame and
+	 * wrongly flip to showing the "not found" label for an item that very much *was* found. Locking
+	 * the verdict in once and reusing it for the rest of the screen's lifetime avoids that entirely.
 	 *
 	 * <p>The one-shot "first container only" behavior comes from
 	 * {@link WaypointManager#consumeHighlightArm()}. Arrival auto-clear deliberately does
@@ -325,22 +334,33 @@ public final class ContainerTrackingHandler {
 		// The search itself can't run here yet: at AFTER_INIT the menu's slots are still whatever
 		// they defaulted to when the screen was constructed, since even in singleplayer the actual
 		// contents arrive from the integrated server over a packet a moment later (same reason
-		// scanAndStore reads on screen *close* rather than open). Re-searching on every render frame
-		// this screen stays open means the first frame where the real contents have landed is the
-		// one that finds (and starts highlighting) the match.
+		// scanAndStore reads on screen *close* rather than open). Re-searching each frame *until a
+		// verdict is reached* means the first frame where the real contents have landed is the one
+		// that finds the match — but once found (or once the not-found grace period elapses), the
+		// verdict is locked and no further scanning happens; see the method doc for why.
+		boolean[] resolved = new boolean[1];
 		boolean[] matchFound = new boolean[1];
+		Slot[] highlightedSlot = new Slot[1];
 		long openedAtMillis = System.currentTimeMillis();
 		ScreenEvents.afterExtract(containerScreen).register((closedScreen, graphics, mouseX, mouseY, delta) -> {
-			Slot matchedSlot = findMatchingSlot(containerScreen, itemId, variantKey);
-			if (matchedSlot != null) {
-				if (!matchFound[0]) {
+			if (!resolved[0]) {
+				Slot matchedSlot = findMatchingSlot(containerScreen, itemId, variantKey);
+				if (matchedSlot != null) {
 					ChestAtlasClient.LOGGER.info("maybeHighlightTrackedItem: found matching slot {} at ({},{})",
 						matchedSlot.getContainerSlot(), matchedSlot.x, matchedSlot.y);
 					matchFound[0] = true;
+					highlightedSlot[0] = matchedSlot;
+					resolved[0] = true;
+				} else if (System.currentTimeMillis() - openedAtMillis >= NOT_FOUND_DELAY_MILLIS) {
+					resolved[0] = true;
 				}
-				renderSlotHighlight(containerScreen, graphics, matchedSlot);
-			} else if (System.currentTimeMillis() - openedAtMillis >= NOT_FOUND_DELAY_MILLIS) {
-				renderNotFoundLabel(containerScreen, graphics);
+			}
+			if (resolved[0]) {
+				if (matchFound[0]) {
+					renderSlotHighlight(containerScreen, graphics, highlightedSlot[0]);
+				} else {
+					renderNotFoundLabel(containerScreen, graphics);
+				}
 			}
 		});
 	}

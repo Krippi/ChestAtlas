@@ -163,7 +163,8 @@ public final class SearchScreen extends Screen {
 	private boolean draggingScrollbar = false;
 	private double scrollbarDragGrabOffsetY = 0;
 
-	private SortColumn sortColumn = null;
+	/** Distance is the default sort, so its header shows the active-column arrow from the start — it isn't a separate "no column picked" state. */
+	private SortColumn sortColumn = SortColumn.DISTANCE;
 	private boolean sortAscending = true;
 
 	private int filterColumnX;
@@ -304,37 +305,38 @@ public final class SearchScreen extends Screen {
 		return true;
 	}
 
-	/**
-	 * With no column picked, keeps the original "current dimension first (by distance), then
-	 * everything else (by recency)" ordering. Once the player clicks a column header, that becomes
-	 * a plain single-column sort instead — the point of picking a column is to sort by exactly
-	 * that, not have it silently re-grouped by dimension underneath.
-	 */
 	private void sortResults(List<SearchResult> matches, String dim, double px, double py, double pz) {
-		if (sortColumn == null) {
-			matches.sort((a, b) -> {
-				boolean aSame = dim != null && (a.entry().isSynthetic || a.entry().dimension.equals(dim));
-				boolean bSame = dim != null && (b.entry().isSynthetic || b.entry().dimension.equals(dim));
-				if (aSame != bSame) {
-					return aSame ? -1 : 1;
-				}
-				if (aSame) {
-					return Double.compare(distSq(a.entry(), px, py, pz), distSq(b.entry(), px, py, pz));
-				}
-				return Long.compare(b.entry().lastSeenUtcMillis, a.entry().lastSeenUtcMillis);
-			});
-			return;
-		}
-
 		Comparator<SearchResult> comparator = switch (sortColumn) {
 			case TIME -> Comparator.comparingLong(r -> r.entry().lastSeenUtcMillis);
 			case CONTAINER -> Comparator.comparing(r -> shortContainerName(r.entry().containerType), String.CASE_INSENSITIVE_ORDER);
 			case NAME -> Comparator.comparing(r -> r.item().displayName == null ? r.item().itemId : r.item().displayName,
 				String.CASE_INSENSITIVE_ORDER);
 			case COUNT -> Comparator.comparingInt(r -> r.item().count);
-			case DISTANCE -> Comparator.comparingDouble(r -> distSq(r.entry(), px, py, pz));
+			case DISTANCE -> dimensionAwareDistanceComparator(dim, px, py, pz);
 		};
 		matches.sort(sortAscending ? comparator : comparator.reversed());
+	}
+
+	/**
+	 * Raw cross-dimension coordinate distance is meaningless (Nether coordinates are an 1:8 scale
+	 * of the Overworld's), so "Distance" doesn't just compare distSq globally — same-dimension
+	 * results sort by actual distance first, then everything else follows sorted by recency, same
+	 * as this screen's very first design before per-column sorting existed. Reversing this
+	 * comparator (the "descending" direction) puts farthest-in-dimension results first, then
+	 * oldest-elsewhere last — an unusual but still coherent reading of "descending".
+	 */
+	private static Comparator<SearchResult> dimensionAwareDistanceComparator(String dim, double px, double py, double pz) {
+		return (a, b) -> {
+			boolean aSame = dim != null && (a.entry().isSynthetic || a.entry().dimension.equals(dim));
+			boolean bSame = dim != null && (b.entry().isSynthetic || b.entry().dimension.equals(dim));
+			if (aSame != bSame) {
+				return aSame ? -1 : 1;
+			}
+			if (aSame) {
+				return Double.compare(distSq(a.entry(), px, py, pz), distSq(b.entry(), px, py, pz));
+			}
+			return Long.compare(b.entry().lastSeenUtcMillis, a.entry().lastSeenUtcMillis);
+		};
 	}
 
 	private static double distSq(ContainerEntry entry, double px, double py, double pz) {

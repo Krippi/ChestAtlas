@@ -6,7 +6,12 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,6 +30,7 @@ public final class ContainerBlacklistScreen extends Screen {
 	private static final int ROW_PAD = 6;
 	private static final int LINE_HEIGHT = 9;
 	private static final int SIDE_BUTTON_SIZE = 20;
+	private static final int ICON_SIZE = 16;
 
 	private static final int COLOR_NAME = 0xFFFFFFFF;
 	private static final int COLOR_MUTED = 0xFFAAAAAA;
@@ -99,6 +105,13 @@ public final class ContainerBlacklistScreen extends Screen {
 		return dimension + "  " + entry.x + ", " + entry.y + ", " + entry.z;
 	}
 
+	/** Null/unparseable for entries added before {@link BlacklistedContainer#containerType} existed — renders as a blank AIR icon (no crash, no icon). */
+	private static ItemStack stackForBlockId(String blockId) {
+		Identifier id = blockId == null ? null : Identifier.tryParse(blockId);
+		Block block = id == null ? null : BuiltInRegistries.BLOCK.getValue(id);
+		return new ItemStack(block == null ? Blocks.AIR : block);
+	}
+
 	private int rowTop(int rowIndex) {
 		return LIST_TOP + rowIndex * ROW_HEIGHT;
 	}
@@ -130,8 +143,11 @@ public final class ContainerBlacklistScreen extends Screen {
 				graphics.fill(listX, top, listX + 2, bottom, COLOR_ACCENT_DANGER);
 			}
 
+			int iconY = top + (ROW_HEIGHT - 2 - ICON_SIZE) / 2;
+			graphics.item(stackForBlockId(entry.containerType), listX + ROW_PAD, iconY);
+
 			int textY = top + (ROW_HEIGHT - 2 - LINE_HEIGHT) / 2 + 1;
-			graphics.text(this.font, rowLabel(entry), listX + ROW_PAD, textY, COLOR_NAME);
+			graphics.text(this.font, rowLabel(entry), listX + ROW_PAD + ICON_SIZE + 6, textY, COLOR_NAME);
 
 			if (hovered) {
 				graphics.setTooltipForNextFrame(this.font,

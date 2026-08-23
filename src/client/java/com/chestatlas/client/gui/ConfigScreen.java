@@ -121,10 +121,18 @@ public final class ConfigScreen extends Screen {
 		return toggleLabel("chestatlas.config.show_waypoint_hud", ChestAtlasClient.config.showWaypointHud);
 	}
 
+	//? if <26.1 {
+	/*@Override
+	public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+	*///?} else {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+	//?}
 		// See SearchScreen for why this avoids extractBackground()'s blur path.
 		graphics.fill(0, 0, this.width, this.height, 0xC0101010);
+		//? if <26.1 {
+		/*super.render(graphics, mouseX, mouseY, delta);
+		*///?} else
 		super.extractRenderState(graphics, mouseX, mouseY, delta);
 		graphics.centeredText(this.font, Component.translatable("chestatlas.config.title"), this.width / 2, this.height / 2 - 160, 0xFFFFFFFF);
 	}

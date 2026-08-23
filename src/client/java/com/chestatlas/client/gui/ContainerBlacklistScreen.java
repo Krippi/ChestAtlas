@@ -5,6 +5,7 @@ import com.chestatlas.config.BlacklistedContainer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+//? if >=1.21.9
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -156,6 +157,42 @@ public final class ContainerBlacklistScreen extends Screen {
 		}
 	}
 
+	//? if <1.21.9 {
+	/*@Override
+	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+	if (button == 0) {
+		if (scrollbar.handleClick(mouseX, mouseY)) {
+			return true;
+		}
+		for (int i = 0; i < VISIBLE_ROWS; i++) {
+			if (isRowHovered(i, (int) mouseX, (int) mouseY)) {
+				int index = scrollbar.offset() + i;
+				if (index < entries.size()) {
+					remove(entries.get(index));
+				}
+				return true;
+			}
+		}
+	}
+	return super.mouseClicked(mouseX, mouseY, button);
+	}
+
+	@Override
+	public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+	if (scrollbar.handleDrag(mouseY)) {
+		return true;
+	}
+	return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+	}
+
+	@Override
+	public boolean mouseReleased(double mouseX, double mouseY, int button) {
+	if (button == 0 && scrollbar.handleRelease()) {
+		return true;
+	}
+	return super.mouseReleased(mouseX, mouseY, button);
+	}
+	*///?} else {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		if (event.button() == 0) {
@@ -190,6 +227,7 @@ public final class ContainerBlacklistScreen extends Screen {
 		}
 		return super.mouseReleased(event);
 	}
+	//?}
 
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
@@ -200,9 +238,17 @@ public final class ContainerBlacklistScreen extends Screen {
 		return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
 	}
 
+	//? if <26.1 {
+	/*@Override
+	public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+	*///?} else {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+	//?}
 		graphics.fill(0, 0, this.width, this.height, 0xC0101010);
+		//? if <26.1 {
+		/*super.render(graphics, mouseX, mouseY, delta);
+		*///?} else
 		super.extractRenderState(graphics, mouseX, mouseY, delta);
 		graphics.centeredText(this.font, this.getTitle(), this.width / 2, 8, 0xFFFFFFFF);
 		renderRows(graphics, mouseX, mouseY);

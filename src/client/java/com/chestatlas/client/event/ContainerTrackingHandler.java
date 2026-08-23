@@ -109,8 +109,12 @@ public final class ContainerTrackingHandler {
 		}
 
 		if (Minecraft.getInstance().player != null) {
-			Minecraft.getInstance().player.sendOverlayMessage(Component.translatable(
-				nowBlacklisted ? "chestatlas.message.container_blacklisted" : "chestatlas.message.container_unblacklisted"));
+			Component message = Component.translatable(
+				nowBlacklisted ? "chestatlas.message.container_blacklisted" : "chestatlas.message.container_unblacklisted");
+			//? if <26.1 {
+			/*Minecraft.getInstance().player.displayClientMessage(message, true);
+			*///?} else
+			Minecraft.getInstance().player.sendOverlayMessage(message);
 		}
 	}
 
@@ -276,8 +280,11 @@ public final class ContainerTrackingHandler {
 			ChestAtlasClient.storage.scheduleSave(index);
 			ChestAtlasClient.waypointManager.disarmHighlight();
 			if (Minecraft.getInstance().player != null) {
-				Minecraft.getInstance().player.sendOverlayMessage(
-					Component.translatable("chestatlas.message.entry_removed"));
+				Component message = Component.translatable("chestatlas.message.entry_removed");
+				//? if <26.1 {
+				/*Minecraft.getInstance().player.displayClientMessage(message, true);
+				*///?} else
+				Minecraft.getInstance().player.sendOverlayMessage(message);
 			}
 		}
 	}
@@ -385,6 +392,21 @@ public final class ContainerTrackingHandler {
 		int x = screen.leftPos + slot.x - HIGHLIGHT_PADDING;
 		int y = screen.topPos + slot.y - HIGHLIGHT_PADDING;
 		int size = 16 + HIGHLIGHT_PADDING * 2;
-		graphics.outline(x, y, size, size, HIGHLIGHT_COLOR);
+		drawBorder(graphics, x, y, size, size, HIGHLIGHT_COLOR);
+	}
+
+	/**
+	 * Hand-drawn 1px border via four {@code fill} calls instead of GuiGraphics' own
+	 * outline method: that one submits to a per-frame deferred batch that's meant to be
+	 * flushed at the end of the screen's own render pass, but this highlight is drawn from
+	 * a Fabric {@code ScreenEvents.afterRender} callback that fires after that flush point —
+	 * which showed up in-game as a corrupted partial box (only two corner triangles) instead
+	 * of a full rectangle. {@code fill} draws immediately, so it isn't affected by that timing.
+	 */
+	private static void drawBorder(GuiGraphicsExtractor graphics, int x, int y, int width, int height, int color) {
+		graphics.fill(x, y, x + width, y + 1, color);
+		graphics.fill(x, y + height - 1, x + width, y + height, color);
+		graphics.fill(x, y + 1, x + 1, y + height - 1, color);
+		graphics.fill(x + width - 1, y + 1, x + width, y + height - 1, color);
 	}
 }

@@ -7,8 +7,12 @@ import net.minecraft.resources.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 public final class ChestAtlasKeybinds {
+	//? if <1.21.9 {
+	/*private static final String CATEGORY = "key.categories.chestatlas";
+	*///?} else {
 	private static final KeyMapping.Category CATEGORY =
 		KeyMapping.Category.register(Identifier.fromNamespaceAndPath(ChestAtlasClient.MOD_ID, "chestatlas"));
+	//?}
 
 	public static KeyMapping openSearch;
 	public static KeyMapping cancelWaypoint;

@@ -13,7 +13,7 @@
 	"license": "CC0-1.0",
 	"icon": "assets/chestatlas/icon.png",
 	"environment": "client",
-	"accessWidener": "chestatlas.accesswidener",
+	"accessWidener": "chestatlas.ct",
 	"entrypoints": {
 		"client": [
 			"com.chestatlas.client.ChestAtlasClient"
@@ -21,8 +21,8 @@
 	},
 	"depends": {
 		"fabricloader": ">=0.19.3",
-		"minecraft": "~26.2",
-		"java": ">=25",
+		"minecraft": "${minecraft}",
+		"java": "${java}",
 		"fabric-api": "*"
 	}
 }

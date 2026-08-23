@@ -13,8 +13,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
+//? if >=1.21.9 {
 import net.minecraft.client.input.MouseButtonEvent;
+//?}
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -221,7 +222,10 @@ public final class SearchScreen extends Screen {
 
 		computeColumnLayout();
 
-		ScreenKeyboardEvents.afterKeyPress(this).register((screen, event) -> handleKeyNav(event));
+		//? if <1.21.9 {
+		/*ScreenKeyboardEvents.afterKeyPress(this).register((screen, keyCode, scanCode, modifiers) -> handleKeyNav(keyCode));
+		*///?} else
+		ScreenKeyboardEvents.afterKeyPress(this).register((screen, event) -> handleKeyNav(event.key()));
 
 		refresh();
 	}
@@ -261,8 +265,7 @@ public final class SearchScreen extends Screen {
 		nameColumnEndX = containerColumnX - COLUMN_GAP;
 	}
 
-	private void handleKeyNav(KeyEvent event) {
-		int key = event.key();
+	private void handleKeyNav(int key) {
 		if (key == GLFW.GLFW_KEY_UP) {
 			scroll(-1);
 		} else if (key == GLFW.GLFW_KEY_DOWN) {
@@ -333,7 +336,15 @@ public final class SearchScreen extends Screen {
 				return aSame ? -1 : 1;
 			}
 			if (aSame) {
-				return Double.compare(distSq(a.entry(), px, py, pz), distSq(b.entry(), px, py, pz));
+				// Ender chests have no real position (they're always the shared 0,0,0 synthetic
+				// entry), so a raw distSq from there would place them wherever that coincidentally
+				// falls among real distances instead of consistently at one end of the group.
+				double aDist = a.entry().isSynthetic ? Double.MAX_VALUE : distSq(a.entry(), px, py, pz);
+				double bDist = b.entry().isSynthetic ? Double.MAX_VALUE : distSq(b.entry(), px, py, pz);
+				if (aDist == bDist) {
+					return Long.compare(b.entry().lastSeenUtcMillis, a.entry().lastSeenUtcMillis);
+				}
+				return Double.compare(aDist, bDist);
 			}
 			return Long.compare(b.entry().lastSeenUtcMillis, a.entry().lastSeenUtcMillis);
 		};
@@ -438,11 +449,9 @@ public final class SearchScreen extends Screen {
 			if (showDimIcon) {
 				int dimIconY = top + (ROW_HEIGHT - 2 - DIM_ICON_SIZE) / 2;
 				float dimScale = DIM_ICON_SIZE / (float) ICON_SIZE;
-				graphics.pose().pushMatrix();
-				graphics.pose().translate(cursorX, dimIconY);
-				graphics.pose().scale(dimScale, dimScale);
+				pushScaled(graphics, cursorX, dimIconY, dimScale);
 				graphics.item(stackForBlockId(dimIconBlockId), 0, 0);
-				graphics.pose().popMatrix();
+				popScaled(graphics);
 			}
 			cursorX += DIM_ICON_SLOT_WIDTH;
 
@@ -452,11 +461,9 @@ public final class SearchScreen extends Screen {
 			graphics.item(resolveStack(item), cursorX, iconY);
 			if (!item.nestedIn.isEmpty()) {
 				PortableRef innermost = item.nestedIn.get(item.nestedIn.size() - 1);
-				graphics.pose().pushMatrix();
-				graphics.pose().translate(cursorX + ICON_SIZE / 2f, iconY + ICON_SIZE / 2f);
-				graphics.pose().scale(0.5f, 0.5f);
+				pushScaled(graphics, cursorX + ICON_SIZE / 2f, iconY + ICON_SIZE / 2f, 0.5f);
 				graphics.item(stackForItem(innermost.itemId), 0, 0);
-				graphics.pose().popMatrix();
+				popScaled(graphics);
 			}
 			cursorX += ICON_SIZE + 6;
 
@@ -477,28 +484,22 @@ public final class SearchScreen extends Screen {
 			int containerIconX = containerColumnX + (containerColumnWidth - ICON_SIZE) / 2;
 			graphics.item(stackForBlockId(entry.containerType), containerIconX, iconY);
 			if (entry.isDoubleChest) {
-				graphics.pose().pushMatrix();
-				graphics.pose().translate(containerIconX + 9, iconY + 9);
-				graphics.pose().scale(0.6f, 0.6f);
+				pushScaled(graphics, containerIconX + 9, iconY + 9, 0.6f);
 				graphics.text(this.font, "2", 0, 0, COLOR_NAME);
-				graphics.pose().popMatrix();
+				popScaled(graphics);
 			}
 
 			float sideTextY = top + (ROW_HEIGHT - 2 - Math.round(LINE_HEIGHT * SIDE_TEXT_SCALE)) / 2f + 1;
 
-			graphics.pose().pushMatrix();
-			graphics.pose().translate(distanceColumnX, sideTextY);
-			graphics.pose().scale(SIDE_TEXT_SCALE, SIDE_TEXT_SCALE);
+			pushScaled(graphics, distanceColumnX, sideTextY, SIDE_TEXT_SCALE);
 			graphics.text(this.font, coordsLabel, 0, 0, COLOR_MUTED);
-			graphics.pose().popMatrix();
+			popScaled(graphics);
 
 			int scaledTimeWidth = Math.round(this.font.width(timeLabel) * SIDE_TEXT_SCALE);
 			int timeX = timeColumnX + timeColumnWidth - scaledTimeWidth;
-			graphics.pose().pushMatrix();
-			graphics.pose().translate(timeX, sideTextY);
-			graphics.pose().scale(SIDE_TEXT_SCALE, SIDE_TEXT_SCALE);
+			pushScaled(graphics, timeX, sideTextY, SIDE_TEXT_SCALE);
 			graphics.text(this.font, timeLabel, 0, 0, COLOR_MUTED);
-			graphics.pose().popMatrix();
+			popScaled(graphics);
 
 			int nameAreaWidth = Math.max(0, nameColumnEndX - cursorX);
 			String name = item.displayName == null ? item.itemId : item.displayName;
@@ -615,10 +616,28 @@ public final class SearchScreen extends Screen {
 		int scaledTextWidth = Math.round(this.font.width(text) * SIDE_TEXT_SCALE);
 		int drawX = rightAlign ? columnX + columnWidth - scaledTextWidth : columnX;
 
-		graphics.pose().pushMatrix();
-		graphics.pose().translate(drawX, HEADER_Y);
-		graphics.pose().scale(SIDE_TEXT_SCALE, SIDE_TEXT_SCALE);
+		pushScaled(graphics, drawX, HEADER_Y, SIDE_TEXT_SCALE);
 		graphics.text(this.font, text, 0, 0, color);
+		popScaled(graphics);
+	}
+
+	/** Applies a uniform 2D scale+translate to {@code graphics}' pose, pairing with {@link #popScaled}. */
+	private static void pushScaled(GuiGraphicsExtractor graphics, float x, float y, float scale) {
+		//? if <1.21.9 {
+		/*graphics.pose().pushPose();
+		graphics.pose().translate(x, y, 0);
+		graphics.pose().scale(scale, scale, 1);
+		*///?} else {
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(x, y);
+		graphics.pose().scale(scale, scale);
+		//?}
+	}
+
+	private static void popScaled(GuiGraphicsExtractor graphics) {
+		//? if <1.21.9 {
+		/*graphics.pose().popPose();
+		*///?} else
 		graphics.pose().popMatrix();
 	}
 
@@ -831,6 +850,53 @@ public final class SearchScreen extends Screen {
 		}
 	}
 
+	//? if <1.21.9 {
+	/*@Override
+	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+	if (button == 0) {
+		if (handleHeaderClick(mouseX, mouseY)) {
+			return true;
+		}
+		if (handleDimensionFilterClick(mouseX, mouseY)) {
+			return true;
+		}
+		if (isOverScrollbarColumn(mouseX, mouseY)) {
+			if (isOverScrollbarThumb(mouseX, mouseY)) {
+				draggingScrollbar = true;
+				scrollbarDragGrabOffsetY = mouseY - scrollbarThumbY();
+			} else {
+				draggingScrollbar = true;
+				scrollbarDragGrabOffsetY = scrollbarThumbHeight() / 2.0;
+				updateScrollbarDrag(mouseY);
+			}
+			return true;
+		}
+	}
+
+	for (int i = 0; i < visibleRows; i++) {
+		if (isRowHovered(i, (int) mouseX, (int) mouseY)) {
+			if (button == 0) {
+				activateRow(i);
+				return true;
+			} else if (button == 1) {
+				handleDeleteClick(i);
+				return true;
+			}
+			break;
+		}
+	}
+	return super.mouseClicked(mouseX, mouseY, button);
+	}
+
+	@Override
+	public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+	if (draggingScrollbar) {
+		updateScrollbarDrag(mouseY);
+		return true;
+	}
+	return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+	}
+	*///?} else {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		if (event.button() == 0) {
@@ -876,7 +942,18 @@ public final class SearchScreen extends Screen {
 		}
 		return super.mouseDragged(event, dragX, dragY);
 	}
+	//?}
 
+	//? if <1.21.9 {
+	/*@Override
+	public boolean mouseReleased(double mouseX, double mouseY, int button) {
+	if (draggingScrollbar && button == 0) {
+		draggingScrollbar = false;
+		return true;
+	}
+	return super.mouseReleased(mouseX, mouseY, button);
+	}
+	*///?} else {
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
 		if (draggingScrollbar && event.button() == 0) {
@@ -885,6 +962,7 @@ public final class SearchScreen extends Screen {
 		}
 		return super.mouseReleased(event);
 	}
+	//?}
 
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
@@ -895,12 +973,20 @@ public final class SearchScreen extends Screen {
 		return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
 	}
 
+	//? if <26.1 {
+	/*@Override
+	public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+	*///?} else {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+	//?}
 		// Plain dark overlay instead of Screen#extractBackground()'s blur path: the base Screen
 		// implementation (invoked via super below) already extracts its own background, and
 		// calling extractBackground() here too blurs twice in the same frame, which crashes.
 		graphics.fill(0, 0, this.width, this.height, 0xC0101010);
+		//? if <26.1 {
+		/*super.render(graphics, mouseX, mouseY, delta);
+		*///?} else
 		super.extractRenderState(graphics, mouseX, mouseY, delta);
 		String resultsKey = results.size() == 1 ? "chestatlas.search.results_header.singular" : "chestatlas.search.results_header.plural";
 		graphics.centeredText(this.font, Component.translatable(resultsKey, results.size()),

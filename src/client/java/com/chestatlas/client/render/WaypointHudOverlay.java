@@ -2,15 +2,23 @@ package com.chestatlas.client.render;
 
 import com.chestatlas.client.ChestAtlasClient;
 import com.chestatlas.waypoint.WaypointManager;
+//? if <26.1 {
+/*import net.minecraft.client.gui.GuiGraphics;
+*///?} else {
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+//?}
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 
 /** Top-right HUD label: direction arrow, live distance, and target label for the active waypoint. */
+//? if <26.1 {
+/*public final class WaypointHudOverlay {
+*///?} else {
 public final class WaypointHudOverlay implements HudElement {
+//?}
 	private static final String[] ARROWS = {"↑", "↗", "→", "↘", "↓", "↙", "←", "↖"};
 	private static final int WHITE = 0xFFFFFFFF;
 	private static final int GRAY = 0xFFAAAAAA;
@@ -23,8 +31,12 @@ public final class WaypointHudOverlay implements HudElement {
 		this.waypointManager = waypointManager;
 	}
 
+	//? if <26.1 {
+	/*public void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+	*///?} else {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+	//?}
 		if (!ChestAtlasClient.config.showWaypointHud || !waypointManager.isActive()) {
 			return;
 		}

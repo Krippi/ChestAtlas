@@ -12,7 +12,11 @@ import com.chestatlas.waypoint.WaypointManager;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+//? if <26.1 {
+/*import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+*///?} else {
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+//?}
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ServerData;
@@ -52,8 +56,12 @@ public class ChestAtlasClient implements ClientModInitializer {
 		ContainerTrackingHandler.register();
 		BlockChangeHandler.register();
 
+		//? if <26.1 {
+		/*HudRenderCallback.EVENT.register(new WaypointHudOverlay(waypointManager)::render);
+		*///?} else {
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "waypoint_hud"),
 			new WaypointHudOverlay(waypointManager));
+		//?}
 		new WaypointBeamRenderer(waypointManager).register();
 
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
@@ -91,8 +99,12 @@ public class ChestAtlasClient implements ClientModInitializer {
 		while (ChestAtlasKeybinds.toggleLogging.consumeClick()) {
 			loggingEnabled = !loggingEnabled;
 			if (client.player != null) {
-				client.player.sendOverlayMessage(Component.translatable(
-					loggingEnabled ? "chestatlas.message.logging_enabled" : "chestatlas.message.logging_disabled"));
+				Component message = Component.translatable(
+					loggingEnabled ? "chestatlas.message.logging_enabled" : "chestatlas.message.logging_disabled");
+				//? if <26.1 {
+				/*client.player.displayClientMessage(message, true);
+				*///?} else
+				client.player.sendOverlayMessage(message);
 			}
 		}
 		if (client.player != null && config.autoClearWaypointOnArrival) {

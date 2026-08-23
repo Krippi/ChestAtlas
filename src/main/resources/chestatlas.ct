@@ -1,4 +1,4 @@
-accessWidener	v2	official
+classTweaker	v2	named
 
 # Needed to compute a slot's absolute screen position for the tracked-item highlight overlay, and
 # to center the "item not found" label over the container's own inventory area.

@@ -4,10 +4,23 @@ import com.chestatlas.client.event.ChestGeometry;
 import com.chestatlas.waypoint.WaypointManager;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+//? if <1.21.9 {
+/*import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+*///?} else if <1.21.10 {
+//?} else if <26.1 {
+/*import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+*///?} else {
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+//?}
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.entity.player.Player;
@@ -23,6 +36,11 @@ import net.minecraft.world.phys.Vec3;
  * tightly-packed ones — the beam alone only marks an (x, z) column, which is ambiguous when
  * multiple containers share it at different heights. Both are occluded by terrain like normal
  * world objects — deliberately not X-ray.
+ *
+ * <p>Not rendered on Minecraft 1.21.9: Fabric API dropped its simple WorldRenderEvents hook on
+ * that one version in favor of a much heavier FabricRenderPipeline/FabricRenderState API, so the
+ * world-space beam/box is skipped there rather than taking on that rewrite. The HUD direction
+ * overlay ({@link WaypointHudOverlay}) still works fine on every version.
  */
 public final class WaypointBeamRenderer {
 	private static final double HALF_WIDTH = 0.08;
@@ -36,9 +54,85 @@ public final class WaypointBeamRenderer {
 	}
 
 	public void register() {
-		LevelRenderEvents.AFTER_TRANSLUCENT_TERRAIN.register(this::render);
+		//? if <1.21.9 {
+		/*WorldRenderEvents.AFTER_TRANSLUCENT.register(this::render);
+		*///?} else if <1.21.10 {
+		//?} else if <26.1 {
+		/*WorldRenderEvents.BEFORE_TRANSLUCENT.register(this::render);
+		*///?} else
+		LevelRenderEvents.COLLECT_SUBMITS.register(this::render);
 	}
 
+	//? if <1.21.9 {
+	/*private void render(WorldRenderContext context) {
+	if (!waypointManager.isActive()) {
+		return;
+	}
+	Player player = Minecraft.getInstance().player;
+	if (player == null) {
+		return;
+	}
+	String currentDimension = player.level().dimension().location().toString();
+	if (!waypointManager.isSameDimension(currentDimension)) {
+		return;
+	}
+
+	Vec3 camera = context.camera().getPosition();
+	PoseStack poseStack = context.matrixStack();
+	poseStack.pushPose();
+	poseStack.translate(-camera.x, -camera.y, -camera.z);
+
+	MultiBufferSource consumers = context.consumers();
+
+	double x = waypointManager.x();
+	double yBase = waypointManager.y();
+	double z = waypointManager.z();
+	AABB beam = new AABB(x - HALF_WIDTH, yBase, z - HALF_WIDTH, x + HALF_WIDTH, yBase + BEAM_HEIGHT, z + HALF_WIDTH);
+	int beamColor = ARGB.colorFromFloat(0.55f, 1.0f, 0.85f, 0.25f);
+	drawBeamSides(poseStack.last(), consumers.getBuffer(RenderType.debugQuads()), beam, beamColor);
+
+	AABB highlight = targetHighlightBox(player.level());
+	int highlightColor = ARGB.colorFromFloat(highlightAlpha(), 1.0f, 0.82f, 0.15f);
+	drawBox(poseStack.last(), consumers.getBuffer(RenderType.debugQuads()), highlight, highlightColor);
+
+	poseStack.popPose();
+	}
+	*///?} else if <1.21.10 {
+	//?} else if <26.1 {
+	/*private void render(WorldRenderContext context) {
+	if (!waypointManager.isActive()) {
+		return;
+	}
+	Player player = Minecraft.getInstance().player;
+	if (player == null) {
+		return;
+	}
+	String currentDimension = player.level().dimension().location().toString();
+	if (!waypointManager.isSameDimension(currentDimension)) {
+		return;
+	}
+
+	Vec3 camera = context.gameRenderer().getMainCamera().getPosition();
+	PoseStack poseStack = context.matrices();
+	poseStack.pushPose();
+	poseStack.translate(-camera.x, -camera.y, -camera.z);
+
+	MultiBufferSource consumers = context.consumers();
+
+	double x = waypointManager.x();
+	double yBase = waypointManager.y();
+	double z = waypointManager.z();
+	AABB beam = new AABB(x - HALF_WIDTH, yBase, z - HALF_WIDTH, x + HALF_WIDTH, yBase + BEAM_HEIGHT, z + HALF_WIDTH);
+	int beamColor = ARGB.colorFromFloat(0.55f, 1.0f, 0.85f, 0.25f);
+	drawBeamSides(poseStack.last(), consumers.getBuffer(RenderType.debugQuads()), beam, beamColor);
+
+	AABB highlight = targetHighlightBox(player.level());
+	int highlightColor = ARGB.colorFromFloat(highlightAlpha(), 1.0f, 0.82f, 0.15f);
+	drawBox(poseStack.last(), consumers.getBuffer(RenderType.debugQuads()), highlight, highlightColor);
+
+	poseStack.popPose();
+	}
+	*///?} else {
 	private void render(LevelRenderContext context) {
 		if (!waypointManager.isActive()) {
 			return;
@@ -63,16 +157,17 @@ public final class WaypointBeamRenderer {
 		AABB beam = new AABB(x - HALF_WIDTH, yBase, z - HALF_WIDTH, x + HALF_WIDTH, yBase + BEAM_HEIGHT, z + HALF_WIDTH);
 		int beamColor = ARGB.colorFromFloat(0.55f, 1.0f, 0.85f, 0.25f);
 
-		context.submitNodeCollector().submitCustomGeometry(poseStack, RenderTypes.debugFilledBox(),
+		context.submitNodeCollector().submitCustomGeometry(poseStack, RenderTypes.debugQuads(),
 			(pose, buffer) -> drawBeamSides(pose, buffer, beam, beamColor));
 
 		AABB highlight = targetHighlightBox(player.level());
 		int highlightColor = ARGB.colorFromFloat(highlightAlpha(), 1.0f, 0.82f, 0.15f);
-		context.submitNodeCollector().submitCustomGeometry(poseStack, RenderTypes.debugFilledBox(),
+		context.submitNodeCollector().submitCustomGeometry(poseStack, RenderTypes.debugQuads(),
 			(pose, buffer) -> drawBox(pose, buffer, highlight, highlightColor));
 
 		poseStack.popPose();
 	}
+	//?}
 
 	/** @return a box hugging the target block, expanded to cover both halves if it's a double chest. */
 	private AABB targetHighlightBox(Level level) {
